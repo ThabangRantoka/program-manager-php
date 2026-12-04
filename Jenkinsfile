@@ -6,6 +6,10 @@ pipeline {
         nodejs 'NodeJS-22'
     }
 
+    options {
+        disableConcurrentBuilds()
+    }
+
     stages {
         stage('Check NodeJS') {
             steps {
@@ -24,11 +28,16 @@ pipeline {
         stage('Verify Project') {
             steps {
                 echo 'Checking project files...'
+
                 sh '''
-                    ls -la
+                    set -e
+
                     test -f compose.yaml
                     test -f Dockerfile.php
+                    test -f program-manager-angular/Dockerfile
                     test -d program-manager-angular
+
+                    echo "Project files verified."
                 '''
             }
         }
@@ -41,7 +50,9 @@ pipeline {
                 }
 
                 stash name: 'project-files',
-                      includes: '**/*', excludes: '**/node_modules/**,**/.git/**', useDefaultExcludes: false
+                      includes: '**/*',
+                      excludes: '**/node_modules/**,**/.git/**,**/.env,**/*.tar',
+                      useDefaultExcludes: false
             }
         }
 
@@ -54,36 +65,59 @@ pipeline {
                 unstash 'project-files'
 
                 echo 'Building PHP backend Docker image...'
-                sh 'docker build -t program-manager-backend:latest -f Dockerfile.php .'
 
-                echo 'Building Angular frontend Docker image...'
-                sh 'docker build -t program-manager-frontend:latest ./program-manager-angular'
+                sh '''
+                    set -e
+
+                    docker build \
+                        -t program-manager-backend:ci-${BUILD_NUMBER} \
+                        -f Dockerfile.php .
+
+                    echo "Building Angular frontend Docker image..."
+
+                    docker build \
+                        -t program-manager-frontend:ci-${BUILD_NUMBER} \
+                        ./program-manager-angular
+                '''
             }
         }
 
-        stage('Deploy Program Manager') {
+        stage('Verify Docker Images') {
             agent {
                 label 'docker'
             }
 
             steps {
-                echo 'Deploying PHP and Angular...'
+                echo 'Checking newly built Docker images...'
 
                 sh '''
-                    cd /deployment
-                    docker compose -p program-manager up -d --no-deps --no-build --force-recreate php angular
-                '''
+                    set -e
 
-                echo 'Deployment completed!'
+                    docker image inspect \
+                        program-manager-backend:ci-${BUILD_NUMBER}
+
+                    docker image inspect \
+                        program-manager-frontend:ci-${BUILD_NUMBER}
+
+                    echo "Both Docker images verified."
+                '''
             }
         }
+
+        stage('Kubernetes Deployment') {
+            steps {
+                echo 'Kubernetes deployment is not enabled yet.'
+                echo 'Next: configure image registry and Kubernetes credentials.'
+                echo 'Existing Program Manager deployment remains unchanged.'
+            }
+        }
+
         stage('Success') {
             steps {
-                echo 'Program Manager Jenkins CI/CD pipeline completed successfully!'
+                echo 'Program Manager CI build stages completed.'
+                echo 'Docker images built and verified.'
+                echo 'Kubernetes deployment has NOT been performed.'
             }
         }
     }
 }
-
-
-
