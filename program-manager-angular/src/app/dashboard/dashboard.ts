@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -14,8 +15,11 @@ import { AddProgram } from '../add-program/add-program';
   styleUrl: './dashboard.css'
 })
 export class Dashboard {
-  readonly accountEmailUrl = `${API_BASE}/account_email.php`;
-  readonly recycleBinUrl = `${API_BASE}/recycle_bin.php`;
+  private readonly document = inject(DOCUMENT);
+  private readonly returnTarget = new URL(this.document.baseURI).pathname === '/'
+    ? 'angular-dev' : 'angular';
+  readonly accountEmailUrl = `${API_BASE}/account_email.php?return_to=${this.returnTarget}`;
+  readonly recycleBinUrl = `${API_BASE}/recycle_bin.php?return_to=${this.returnTarget}`;
   readonly loggingOut = signal(false);
   readonly logoutError = signal('');
 

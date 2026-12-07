@@ -1,5 +1,10 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/account_navigation.php';
+$navigation = account_navigation('recycle_bin.php');
+if (current_user() === null) {
+    $_SESSION['account_login_destination'] = $navigation['self'];
+}
 require_role(['admin']);
 require_once __DIR__ . '/program_recovery.php';
 header('Cache-Control: no-store');
@@ -17,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         error_log('Programme restore failed: ' . $error->getMessage());
         $_SESSION['recycle_notice'] = 'Restore failed. No changes were saved. Please try again.';
     }
-    header('Location: recycle_bin.php', true, 303);
+    header('Location: ' . $navigation['self'], true, 303);
     exit;
 }
 $notice = $_SESSION['recycle_notice'] ?? '';
@@ -52,7 +57,7 @@ function recycle_escape($value): string {
     <link rel="stylesheet" href="recovery.css">
 </head>
 <body><main class="recovery-page">
-    <a href="index.php">Back to programmes</a>
+    <a href="<?= htmlspecialchars($navigation['back'], ENT_QUOTES, 'UTF-8') ?>">Back to programmes</a>
     <h1>Recycle Bin</h1>
     <p>Only admins can restore programmes, within 24 hours of deletion. Times use the database clock.</p>
     <p>Expired items cannot be restored here. Audit history is retained.</p>
@@ -69,7 +74,7 @@ function recycle_escape($value): string {
             <td><?= recycle_escape($row['deleted_at']) ?></td>
             <td><?= recycle_escape($row['restore_until']) ?></td>
             <td><?php if ($row['can_restore']): ?>
-                <form method="post" action="recycle_bin.php">
+                <form method="post" action="<?= htmlspecialchars($navigation['self'], ENT_QUOTES, 'UTF-8') ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="program_id" value="<?= (int) $row['id'] ?>">
                     <button type="submit" aria-label="Restore <?= recycle_escape($row['name']) ?>">Restore</button>
@@ -78,7 +83,7 @@ function recycle_escape($value): string {
         </tr><?php endforeach; ?></tbody>
     </table></div><?php endif; ?>
     <nav aria-label="Recycle Bin pages">
-        <?php if ($page > 1): ?><a href="?page=<?= $page - 1 ?>">Previous</a><?php endif; ?>
-        <?php if ($hasNext): ?><a href="?page=<?= $page + 1 ?>">Next</a><?php endif; ?>
+        <?php if ($page > 1): ?><a href="?page=<?= $page - 1 ?><?= htmlspecialchars($navigation['pagination'], ENT_QUOTES, 'UTF-8') ?>">Previous</a><?php endif; ?>
+        <?php if ($hasNext): ?><a href="?page=<?= $page + 1 ?><?= htmlspecialchars($navigation['pagination'], ENT_QUOTES, 'UTF-8') ?>">Next</a><?php endif; ?>
     </nav>
 </main></body></html>

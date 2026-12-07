@@ -1,5 +1,10 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/account_navigation.php';
+$navigation = account_navigation('account_email.php');
+if (current_user() === null) {
+    $_SESSION['account_login_destination'] = $navigation['self'];
+}
 require_login();
 require_once __DIR__ . '/login_rate_limit.php';
 header('Cache-Control: no-store');
@@ -31,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $saved = $stmt->affected_rows === 1;
                 $stmt->close();
                 $_SESSION['email_notice'] = $saved ? 'Login email saved. You can now sign in with it.' : 'Your account already has a login email.';
-                header('Location: account_email.php', true, 303);
+                header('Location: ' . $navigation['self'], true, 303);
                 exit;
             }
         } catch (mysqli_sql_exception $error) {
@@ -58,7 +63,7 @@ unset($_SESSION['email_notice']);
     <title>Login email | Program Manager</title>
     <link rel="stylesheet" href="recovery.css">
 </head><body><main class="recovery-page">
-    <a href="index.php">Back to programmes</a>
+    <a href="<?= htmlspecialchars($navigation['back'], ENT_QUOTES, 'UTF-8') ?>">Back to programmes</a>
     <h1>Your login email</h1>
     <?php if ($notice): ?><p role="status"><?= htmlspecialchars($notice, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
     <?php if ($message): ?><p role="alert"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
@@ -67,7 +72,7 @@ unset($_SESSION['email_notice']);
         <p>Your username remains your display name. Contact your administrator if this email is incorrect.</p>
     <?php else: ?>
         <p>Add an email you own. Your current password is required. This does not send a verification email.</p>
-        <form class="account-form" method="post" action="account_email.php">
+        <form class="account-form" method="post" action="<?= htmlspecialchars($navigation['self'], ENT_QUOTES, 'UTF-8') ?>">
             <?= csrf_field() ?>
             <label for="email">Email address</label>
             <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>">

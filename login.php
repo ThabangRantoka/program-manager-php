@@ -2,10 +2,11 @@
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/login_rate_limit.php';
+require_once __DIR__ . '/account_navigation.php';
 
 
 if (current_user() !== null) {
-    header('Location: index.php');
+    header('Location: ' . account_login_destination());
     exit;
 }
 
@@ -55,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // Create a fresh CSRF token after login.
                     unset($_SESSION['csrf_token']);
 
-                    header('Location: index.php', true, 303);
+                    header('Location: ' . account_login_destination(), true, 303);
                     exit;
                 }
 
