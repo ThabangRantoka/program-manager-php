@@ -38,7 +38,7 @@ function record_program_audit(
         throw new InvalidArgumentException('Invalid audit actor.');
     }
 
-    if (!in_array($action, ['add', 'edit', 'delete'], true)) {
+    if (!in_array($action, ['add', 'edit', 'delete', 'restore'], true)) {
         throw new InvalidArgumentException('Invalid audit action.');
     }
 

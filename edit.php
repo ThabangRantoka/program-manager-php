@@ -22,7 +22,7 @@ if ($id === false || $id === null) {
 }
 
 // Load the programme being edited.
-$stmt = $conn->prepare('SELECT * FROM programs WHERE id = ?');
+$stmt = $conn->prepare('SELECT * FROM programs WHERE id = ? AND deleted_at IS NULL');
 $stmt->bind_param('i', $id);
 $stmt->execute();
 $program = $stmt->get_result()->fetch_assoc();
@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Lock and recheck the programme before updating it.
             $checkStmt = $conn->prepare(
-                'SELECT id FROM programs WHERE id = ? FOR UPDATE'
+                'SELECT id FROM programs WHERE id = ? AND deleted_at IS NULL FOR UPDATE'
             );
             $checkStmt->bind_param('i', $id);
             $checkStmt->execute();
@@ -105,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $updateStmt = $conn->prepare(
                 'UPDATE programs
                  SET name = ?, duration = ?, time_slot = ?, channel = ?
-                 WHERE id = ?'
+                 WHERE id = ? AND deleted_at IS NULL'
             );
 
             $updateStmt->bind_param(

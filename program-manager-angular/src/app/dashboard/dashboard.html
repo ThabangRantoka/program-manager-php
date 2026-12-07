@@ -35,6 +35,14 @@
     </p>
   }
 
+  <nav aria-label="Account tools">
+    <p><a [href]="accountEmailUrl">Add or view your login email</a></p>
+    @if (auth.hasRole('admin')) {
+      <p><a [href]="recycleBinUrl">Open admin Recycle Bin</a></p>
+    }
+    <p>These tools open the PHP application, which may ask you to sign in again.</p>
+  </nav>
+
   @if (auth.hasRole('scheduler', 'admin')) {
     <section class="content-card">
       <app-add-program></app-add-program>

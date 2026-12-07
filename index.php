@@ -171,7 +171,7 @@ $listLoadFailed = false;
 
 $sql = 'SELECT id, name, duration, time_slot, channel
         FROM programs
-        WHERE 1=1';
+        WHERE deleted_at IS NULL';
 
 $params = [];
 $types = '';

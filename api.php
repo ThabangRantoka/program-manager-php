@@ -209,7 +209,7 @@ try {
     $user = api_require_role(['viewer', 'scheduler', 'admin']);
 
     $stmt = $conn->prepare(
-        'SELECT * FROM programs ORDER BY time_slot ASC, id ASC'
+        'SELECT * FROM programs WHERE deleted_at IS NULL ORDER BY time_slot ASC, id ASC'
     );
 
     if ($stmt === false) {

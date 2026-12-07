@@ -10,6 +10,7 @@ $loginUrl = $fromAngular ? '/app/login' : 'login.php';
 
 $errors = [];
 $username = '';
+$email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -17,6 +18,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = is_string($_POST['username'] ?? null)
         ? trim($_POST['username'])
         : '';
+
+    $email = is_string($_POST['email'] ?? null)
+        ? strtolower(trim($_POST['email']))
+        : '';
+
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Enter a valid email address.';
+    }
 
     $password = is_string($_POST['password'] ?? null)
         ? $_POST['password']
@@ -42,10 +51,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($errors)) {
         try {
             $stmt = $conn->prepare(
-                'SELECT id FROM users WHERE username = ?'
+                'SELECT id FROM users WHERE username = ? OR email = ?'
             );
 
-            $stmt->bind_param('s', $username);
+            $stmt->bind_param('ss', $username, $email);
             $stmt->execute();
             $stmt->store_result();
 
@@ -53,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->close();
 
             if ($usernameExists) {
-                $errors[] = 'This username is already taken.';
+                $errors[] = 'This username or email is already registered.';
             } else {
                 $passwordHash = password_hash(
                     $password,
@@ -64,13 +73,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $role = 'viewer';
 
                 $stmt = $conn->prepare(
-                    'INSERT INTO users (username, password_hash, role)
-                     VALUES (?, ?, ?)'
+                    'INSERT INTO users (username, email, password_hash, role)
+                     VALUES (?, ?, ?, ?)'
                 );
 
                 $stmt->bind_param(
-                    'sss',
+                    'ssss',
                     $username,
+                    $email,
                     $passwordHash,
                     $role
                 );
@@ -83,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } catch (mysqli_sql_exception $error) {
             if ((int) $error->getCode() === 1062) {
-                $errors[] = 'This username is already taken.';
+                $errors[] = 'This username or email is already registered.';
             } else {
                 error_log($error->getMessage());
 
@@ -175,6 +185,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="hint">
                 Use 3–50 letters, numbers or underscores.
             </p>
+
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email"
+                maxlength="254"
+                value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
+                required>
 
             <label for="password">Password</label>
             <input

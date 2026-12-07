@@ -16,7 +16,7 @@ if ($id === false || $id === null) {
 }
 
 // Load the programme for the confirmation page.
-$stmt = $conn->prepare('SELECT * FROM programs WHERE id = ?');
+$stmt = $conn->prepare('SELECT * FROM programs WHERE id = ? AND deleted_at IS NULL');
 $stmt->bind_param('i', $id);
 $stmt->execute();
 $program = $stmt->get_result()->fetch_assoc();
@@ -50,9 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conn->begin_transaction();
             $transactionStarted = true;
 
-            // Lock the row and read its name now. After the delete it is gone.
+            // Lock the active row so concurrent edits/deletes cannot race.
             $lockStmt = $conn->prepare(
-                'SELECT name FROM programs WHERE id = ? FOR UPDATE'
+                'SELECT name FROM programs WHERE id = ? AND deleted_at IS NULL FOR UPDATE'
             );
             $lockStmt->bind_param('i', $id);
             $lockStmt->execute();
@@ -65,8 +65,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 http_response_code(404);
                 $error = 'This programme no longer exists. Nothing was deleted.';
             } else {
-                $deleteStmt = $conn->prepare('DELETE FROM programs WHERE id = ?');
-                $deleteStmt->bind_param('i', $id);
+                $actorId = (int) current_user()['id'];
+                $deleteStmt = $conn->prepare(
+                    'UPDATE programs SET deleted_at = NOW(), deleted_by = ?
+                     WHERE id = ? AND deleted_at IS NULL'
+                );
+                $deleteStmt->bind_param('ii', $actorId, $id);
                 $deleteStmt->execute();
                 $deleteStmt->close();
 
@@ -83,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $conn->commit();
                 $transactionStarted = false;
 
-                $_SESSION['program_success'] = 'Programme deleted successfully!';
+                $_SESSION['program_success'] = 'Programme moved to the Recycle Bin. An admin can restore it within 24 hours.';
                 header('Location: index.php', true, 303);
                 exit;
             }
@@ -156,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </dl>
 
         <p class="warning-note" id="delete-warning">
-            <strong>This action cannot be undone.</strong>
+            <strong>An admin can restore this programme within 24 hours.</strong>
             The programme will be removed from the programme list.
         </p>
 

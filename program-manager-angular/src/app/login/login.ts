@@ -25,7 +25,7 @@ export class Login {
   readonly registrationUrl =
     `${API_BASE}/register.php?return_to=app`;
 
-  username = '';
+  identifier = '';
   password = '';
 
   readonly loading = signal(false);
@@ -38,17 +38,17 @@ export class Login {
 
     this.errorMessage.set('');
 
-    const username = this.username.trim();
+    const identifier = this.identifier.trim();
 
-    if (username === '' || this.password === '') {
-      this.errorMessage.set('Please enter your username and password.');
+    if (identifier === '' || this.password === '') {
+      this.errorMessage.set('Please enter your email or username and password.');
       return;
     }
 
     this.loading.set(true);
 
     this.auth
-      .login(username, this.password)
+      .login(identifier, this.password)
       .pipe(
         finalize(() => this.loading.set(false))
       )
@@ -62,7 +62,9 @@ export class Login {
           this.password = '';
 
           if (error.status === 401) {
-            this.errorMessage.set('Invalid username or password.');
+            this.errorMessage.set('Invalid email, username or password.');
+          } else if (error.status === 429) {
+            this.errorMessage.set('Too many failed attempts. Please wait 15 minutes before trying again.');
           } else if (error.status === 0) {
             this.errorMessage.set(
               'Cannot reach the server. Check your connection and try again.'

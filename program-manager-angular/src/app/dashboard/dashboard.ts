@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../auth.service';
+import { API_BASE } from '../api.config';
 import { ProgramList } from '../program-list/program-list';
 import { AddProgram } from '../add-program/add-program';
 
@@ -13,6 +14,8 @@ import { AddProgram } from '../add-program/add-program';
   styleUrl: './dashboard.css'
 })
 export class Dashboard {
+  readonly accountEmailUrl = `${API_BASE}/account_email.php`;
+  readonly recycleBinUrl = `${API_BASE}/recycle_bin.php`;
   readonly loggingOut = signal(false);
   readonly logoutError = signal('');
 

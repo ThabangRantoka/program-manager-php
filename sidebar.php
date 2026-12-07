@@ -41,10 +41,12 @@ $icons = [
         <?= nav_item('overview', 'index.php', 'Overview', $icons['overview'], $activePage) ?>
  
         <p class="side-label">Account</p>
+        <?= nav_item('account-email', 'account_email.php', 'Login email', $icons['key'], $activePage) ?>
         <?= nav_item('change-password', 'change_password.php', 'Change password', $icons['key'], $activePage) ?>
  
         <?php if ($isAdmin): ?>
             <p class="side-label">Admin</p>
+            <?= nav_item('recycle-bin', 'recycle_bin.php', 'Recycle Bin', $icons['audit'], $activePage) ?>
             <?= nav_item('users', 'users.php', 'Manage users', $icons['users'], $activePage) ?>
             <?= nav_item('reset-password', 'reset_password.php', 'Reset a password', $icons['lock'], $activePage) ?>
             <?= nav_item('audit-log', 'audit_log.php', 'Audit log', $icons['audit'], $activePage) ?>
@@ -52,3 +54,4 @@ $icons = [
     </nav>
 </aside>
  
+

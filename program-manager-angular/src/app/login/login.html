@@ -38,18 +38,18 @@
       [attr.aria-busy]="loading()"
     >
       <div class="field">
-        <label class="sr-only" for="username">Username</label>
+        <label class="sr-only" for="identifier">Email or username</label>
 
         <input
-          id="username"
-          name="username"
+          id="identifier"
+          name="identifier"
           type="text"
-          placeholder="Username"
-          [(ngModel)]="username"
+          placeholder="Email or username"
+          [(ngModel)]="identifier"
           autocomplete="username"
           autocapitalize="none"
           spellcheck="false"
-          maxlength="50"
+          maxlength="254"
           [disabled]="loading()"
           required
         />

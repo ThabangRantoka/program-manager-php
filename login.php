@@ -12,6 +12,7 @@ if (current_user() !== null) {
 $mode = ($_GET['mode'] ?? '') === 'register' ? 'register' : 'login';
 $errors = [];
 $username = '';
+$email = '';
 $registered = ($_GET['registered'] ?? '') === '1';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -29,9 +30,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ? $_POST['password']
         : '';
 
+    $email = is_string($_POST['email'] ?? null)
+        ? strtolower(trim($_POST['email']))
+        : '';
+
     if ($mode === 'login') {
         if ($username === '' || $password === '') {
-            $errors[] = 'Please enter your username and password.';
+            $errors[] = 'Please enter your email or username and password.';
         } else {
 
                         try {
@@ -71,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         . $minutes
                         . ' minute(s).';
                 } else {
-                    $errors[] = 'Invalid username or password.';
+                    $errors[] = 'Invalid email, username or password.';
                 }
             } catch (Throwable $error) {
                 error_log(
@@ -96,6 +101,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Use 3–50 letters, numbers or underscores for your username.';
         }
 
+        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors[] = 'Enter a valid email address.';
+        }
+
         if (strlen($password) < 8) {
             $errors[] = 'Your password must contain at least 8 characters.';
         }
@@ -107,10 +116,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($errors)) {
             try {
                 $stmt = $conn->prepare(
-                    'SELECT id FROM users WHERE username = ?'
+                    'SELECT id FROM users WHERE username = ? OR email = ?'
                 );
 
-                $stmt->bind_param('s', $username);
+                $stmt->bind_param('ss', $username, $email);
                 $stmt->execute();
                 $stmt->store_result();
 
@@ -118,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->close();
 
                 if ($exists) {
-                    $errors[] = 'This username is already taken.';
+                    $errors[] = 'This username or email is already registered.';
                 } else {
                     $hash = password_hash($password, PASSWORD_DEFAULT);
 
@@ -126,11 +135,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $role = 'viewer';
 
                     $stmt = $conn->prepare(
-                        'INSERT INTO users (username, password_hash, role)
-                         VALUES (?, ?, ?)'
+                        'INSERT INTO users (username, email, password_hash, role)
+                         VALUES (?, ?, ?, ?)'
                     );
 
-                    $stmt->bind_param('sss', $username, $hash, $role);
+                    $stmt->bind_param('ssss', $username, $email, $hash, $role);
                     $stmt->execute();
                     $stmt->close();
 
@@ -139,7 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             } catch (mysqli_sql_exception $error) {
                 if ((int) $error->getCode() === 1062) {
-                    $errors[] = 'This username is already taken.';
+                    $errors[] = 'This username or email is already registered.';
                 } else {
                     error_log($error->getMessage());
                     $errors[] = 'Registration is temporarily unavailable.';
@@ -268,16 +277,16 @@ $isRegister = $mode === 'register';
 
                     <div class="input-group">
                         <label class="sr-only" for="login-username">
-                            Username
+                            Email or username
                         </label>
 
                         <input
                             id="login-username"
                             name="username"
                             type="text"
-                            placeholder="Username"
+                            placeholder="Email or username"
                             autocomplete="username"
-                            maxlength="50"
+                            maxlength="254"
                             value="<?= !$isRegister
                                 ? htmlspecialchars($username, ENT_QUOTES, 'UTF-8')
                                 : '' ?>"
@@ -390,6 +399,15 @@ $isRegister = $mode === 'register';
                                 : '' ?>"
                             required
                         >
+                    </div>
+
+                    <div class="input-group">
+                        <label class="sr-only" for="register-email">Email</label>
+                        <input id="register-email" name="email" type="email"
+                            placeholder="Email address" autocomplete="email"
+                            maxlength="254"
+                            value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
+                            required>
                     </div>
 
                     <div class="input-group password-group">

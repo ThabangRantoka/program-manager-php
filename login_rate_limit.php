@@ -17,9 +17,26 @@ function rate_limited_login(
 ): array {
     $username = trim($username);
 
-    // Match the username format used by registration.
+    // Transition: both email and username use the same account failure counter.
+    // Keep username access until every existing user has enrolled an email.
+    if (strlen($username) > 254 || $password === '') {
+        return ['status' => 'invalid'];
+    }
+
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    $isEmail = filter_var($username, FILTER_VALIDATE_EMAIL) !== false;
+    if ($isEmail) {
+        $stmt = $conn->prepare('SELECT username FROM users WHERE email = ?');
+        $stmt->bind_param('s', $username);
+        $stmt->execute();
+        $account = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        $username = $account ? $account['username'] : strtolower($username);
+    }
+
+    // Unknown emails must also be rate limited.
     if (
-        !preg_match('/^[A-Za-z0-9_]{3,50}$/D', $username) ||
+        (!$isEmail && !preg_match('/^[A-Za-z0-9_]{3,50}$/D', $username)) ||
         $password === ''
     ) {
         return ['status' => 'invalid'];

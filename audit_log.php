@@ -5,7 +5,7 @@ require_role(['admin']);   // only admins; everyone else gets the 403 page
 const PER_PAGE = 25;
 
 // ---- 1. Read the filters from the URL (GET), and clean them ----
-$allowedActions = ['add', 'edit', 'delete'];
+$allowedActions = ['add', 'edit', 'delete', 'restore'];
 $allowedSources = ['php', 'api'];
 
 $action = $_GET['action'] ?? '';

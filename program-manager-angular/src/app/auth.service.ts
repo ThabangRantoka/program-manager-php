@@ -18,11 +18,11 @@ export class AuthService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly storageKey = 'pm_auth';
 
-  login(username: string, password: string): Observable<AuthSession> {
+  login(identifier: string, password: string): Observable<AuthSession> {
     return this.http
       .post<AuthSession>(
         `${API_BASE}/api_login.php`,
-        { username, password }
+        { identifier, password }
       )
       .pipe(
         tap(session => {

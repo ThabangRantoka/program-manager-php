@@ -39,27 +39,30 @@ if (
     exit;
 }
 
+// Accept the new identifier field and the old username field during rollout.
+$identifier = $data->identifier ?? $data->email ?? $data->username ?? null;
+
 if (
-    !isset($data->username, $data->password) ||
-    !is_string($data->username) ||
+    $identifier === null || !isset($data->password) ||
+    !is_string($identifier) ||
     !is_string($data->password)
 ) {
     http_response_code(400);
 
     echo json_encode([
-        'error' => 'Username and password must be provided as text.'
+        'error' => 'Email or username and password must be provided as text.'
     ]);
     exit;
 }
 
-$username = trim($data->username);
+$username = trim($identifier);
 $password = $data->password;
 
 if ($username === '' || $password === '') {
     http_response_code(400);
 
     echo json_encode([
-        'error' => 'Username and password are required.'
+        'error' => 'Email or username and password are required.'
     ]);
     exit;
 }
@@ -92,7 +95,7 @@ try {
         http_response_code(401);
 
         echo json_encode([
-            'error' => 'Invalid username or password.'
+            'error' => 'Invalid email, username or password.'
         ]);
         exit;
     }
