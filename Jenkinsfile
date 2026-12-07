@@ -104,19 +104,63 @@ pipeline {
             }
         }
 
-        stage('Kubernetes Deployment') {
+        stage('Deploy to Docker Desktop') {
+            agent {
+                label 'docker'
+            }
             steps {
-                echo 'Kubernetes deployment is not enabled yet.'
-                echo 'Next: configure image registry and Kubernetes credentials.'
-                echo 'Existing Program Manager deployment remains unchanged.'
+                unstash 'project-files'
+                withCredentials([
+                    file(credentialsId: 'program-manager-env', variable: 'PM_ENV_FILE')
+                ]) {
+                    sh '''
+                        set -eu
+                        set +x
+
+                        test -s "$PM_ENV_FILE"
+                        test -f compose.yaml
+
+                        echo "Checking Jenkins-built images..."
+                        docker image inspect --format '{{.Id}}' program-manager-backend:ci-${BUILD_NUMBER} > /dev/null
+                        docker image inspect --format '{{.Id}}' program-manager-frontend:ci-${BUILD_NUMBER} > /dev/null
+
+                        echo "Checking existing MySQL container..."
+                        test "$(docker inspect --format '{{.State.Running}}' program-manager-db)" = "true"
+
+                        PROJECT_NAME=$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.project" }}' program-manager-db)
+                        test -n "$PROJECT_NAME"
+                        test "$PROJECT_NAME" != "<no value>"
+
+                        echo "Verifying application containers belong to the same Compose project..."
+                        for container in program-manager-php program-manager-angular; do
+                            test "$(docker inspect --format '{{ index .Config.Labels "com.docker.compose.project" }}' "$container")" = "$PROJECT_NAME"
+                        done
+
+                        echo "Tagging images for deployment..."
+                        docker tag program-manager-backend:ci-${BUILD_NUMBER} program-manager-backend:latest
+                        docker tag program-manager-frontend:ci-${BUILD_NUMBER} program-manager-frontend:latest
+
+                        echo "Updating PHP and Angular only (MySQL untouched)..."
+                        docker compose -p "$PROJECT_NAME" --env-file "$PM_ENV_FILE" -f compose.yaml \
+                            up -d --no-deps --no-build --force-recreate php angular
+
+                        echo "Verifying services..."
+                        test "$(docker inspect --format '{{.State.Running}}' program-manager-php)" = "true"
+                        test "$(docker inspect --format '{{.State.Running}}' program-manager-angular)" = "true"
+                        test "$(docker inspect --format '{{.State.Running}}' program-manager-db)" = "true"
+
+                        docker compose -p "$PROJECT_NAME" --env-file "$PM_ENV_FILE" -f compose.yaml ps
+                        echo "Docker Desktop deployment completed. MySQL container was preserved."
+                    '''
+                }
             }
         }
 
         stage('Success') {
             steps {
-                echo 'Program Manager CI build stages completed.'
-                echo 'Docker images built and verified.'
-                echo 'Kubernetes deployment has NOT been performed.'
+                echo 'Program Manager CI build and Docker Desktop deployment completed.'
+                echo 'Docker images built, verified and deployed.'
+                echo 'MySQL was not recreated. Kubernetes deployment remains separate.'
             }
         }
     }
