@@ -179,3 +179,15 @@
     padding: 20px;
   }
 }
+.account-tools { margin-bottom: 32px; padding: 24px; border: 1px solid #cbd8df; border-radius: 22px; background: #e8edef; }
+.tools-heading h2 { margin: 0 0 6px; color: #283940; font-size: 20px; }
+.tools-heading p { margin: 0; color: #52636b; font-size: 14px; line-height: 1.6; }
+.tools-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 14px; }
+.tool-link { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 46px; padding: 12px 18px; border: 1px solid #a8c4d4; border-radius: 12px; background: #d5e7f2; color: #075580; font-size: 14px; font-weight: 700; text-decoration: none; }
+.tool-link:hover { background: #c5deed; text-decoration: underline; text-underline-offset: 3px; }
+.tool-link:focus-visible { outline: 3px solid #0874b9; outline-offset: 4px; }
+.tools-note { margin: 0; color: #52636b; font-size: 12px; line-height: 1.6; }
+@media (max-width: 600px) {
+  .account-tools { padding: 20px; }
+  .tool-link { width: 100%; }
+}
