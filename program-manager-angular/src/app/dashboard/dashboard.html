@@ -35,13 +35,19 @@
     </p>
   }
 
-  <nav aria-label="Account tools">
-    <p><a [href]="accountEmailUrl">Add or view your login email</a></p>
-    @if (auth.hasRole('admin')) {
-      <p><a [href]="recycleBinUrl">Open admin Recycle Bin</a></p>
-    }
-    <p>These tools open the PHP application, which may ask you to sign in again.</p>
-  </nav>
+  <section class="account-tools" aria-labelledby="account-tools-title">
+    <div class="tools-heading">
+      <h2 id="account-tools-title">Account tools</h2>
+      <p>Manage your login details securely.</p>
+    </div>
+    <nav class="tools-actions" aria-label="Account tools">
+      <a class="tool-link" [href]="accountEmailUrl">Manage login email <span aria-hidden="true">→</span></a>
+      @if (auth.hasRole('admin')) {
+        <a class="tool-link" [href]="recycleBinUrl">Recycle Bin <span aria-hidden="true">→</span></a>
+      }
+    </nav>
+    <p class="tools-note">Opens the PHP account centre. You may need to sign in again.</p>
+  </section>
 
   @if (auth.hasRole('scheduler', 'admin')) {
     <section class="content-card">
